@@ -1,4 +1,3 @@
-
 //--------------------------------------------------------------------------------------------------------
 // Module  : usbfs_core_top
 // Type    : synthesizable, IP's top
@@ -7,87 +6,80 @@
 //--------------------------------------------------------------------------------------------------------
 
 module usbfs_core_top #(
-    parameter [ 18*8-1:0] DESCRIPTOR_DEVICE = 0,                  // 18 byte capacity
-    parameter [ 64*8-1:0] DESCRIPTOR_STR1   = 0,                  // 64 byte capacity
-    parameter [ 64*8-1:0] DESCRIPTOR_STR2   = 0,                  // 64 byte capacity
-    parameter [ 64*8-1:0] DESCRIPTOR_STR3   = 0,                  // 64 byte capacity
-    parameter [ 64*8-1:0] DESCRIPTOR_STR4   = 0,                  // 64 byte capacity
-    parameter [ 64*8-1:0] DESCRIPTOR_STR5   = 0,                  // 64 byte capacity
-    parameter [ 64*8-1:0] DESCRIPTOR_STR6   = 0,                  // 64 byte capacity
-    parameter [512*8-1:0] DESCRIPTOR_CONFIG = 0,                  // 512 byte capacity
-    parameter       [7:0] EP00_MAXPKTSIZE   = 8'h20,              // endpoint 00 (control endpoint) packet byte length.
-    parameter       [9:0] EP81_MAXPKTSIZE   = 10'h20,             // endpoint 81 packet byte length. If it is a ISOCHRONOUS endpoint, MAXPKTSIZE can be 10'h1~10'h3FF, otherwise MAXPKTSIZE can only be 10'h8, 10'h10, 10'h20, or 10'h40.
-    parameter       [9:0] EP82_MAXPKTSIZE   = 10'h20,             // endpoint 82 packet byte length. If it is a ISOCHRONOUS endpoint, MAXPKTSIZE can be 10'h1~10'h3FF, otherwise MAXPKTSIZE can only be 10'h8, 10'h10, 10'h20, or 10'h40.
-    parameter       [9:0] EP83_MAXPKTSIZE   = 10'h20,             // endpoint 83 packet byte length. If it is a ISOCHRONOUS endpoint, MAXPKTSIZE can be 10'h1~10'h3FF, otherwise MAXPKTSIZE can only be 10'h8, 10'h10, 10'h20, or 10'h40.
-    parameter       [9:0] EP84_MAXPKTSIZE   = 10'h20,             // endpoint 84 packet byte length. If it is a ISOCHRONOUS endpoint, MAXPKTSIZE can be 10'h1~10'h3FF, otherwise MAXPKTSIZE can only be 10'h8, 10'h10, 10'h20, or 10'h40.
-    parameter             EP81_ISOCHRONOUS  = 0,                  // endpoint 81 is ISOCHRONOUS ?
-    parameter             EP82_ISOCHRONOUS  = 0,                  // endpoint 82 is ISOCHRONOUS ?
-    parameter             EP83_ISOCHRONOUS  = 0,                  // endpoint 83 is ISOCHRONOUS ?
-    parameter             EP84_ISOCHRONOUS  = 0,                  // endpoint 84 is ISOCHRONOUS ?
-    parameter             EP01_ISOCHRONOUS  = 0,                  // endpoint 01 is ISOCHRONOUS ?
-    parameter             EP02_ISOCHRONOUS  = 0,                  // endpoint 02 is ISOCHRONOUS ?
-    parameter             EP03_ISOCHRONOUS  = 0,                  // endpoint 03 is ISOCHRONOUS ?
-    parameter             EP04_ISOCHRONOUS  = 0,                  // endpoint 04 is ISOCHRONOUS ?
-    parameter             DEBUG             = "FALSE"             // whether to output debug info, "TRUE" or "FALSE"
+    parameter [ 18*8-1:0] DESCRIPTOR_DEVICE = 0,                  
+    parameter [ 64*8-1:0] DESCRIPTOR_STR1   = 0,                  
+    parameter [ 64*8-1:0] DESCRIPTOR_STR2   = 0,                  
+    parameter [ 64*8-1:0] DESCRIPTOR_STR3   = 0,                  
+    parameter [ 64*8-1:0] DESCRIPTOR_STR4   = 0,                  
+    parameter [ 64*8-1:0] DESCRIPTOR_STR5   = 0,                  
+    parameter [ 64*8-1:0] DESCRIPTOR_STR6   = 0,                  
+    parameter [512*8-1:0] DESCRIPTOR_CONFIG = 0,                  
+    parameter       [7:0] EP00_MAXPKTSIZE   = 8'h20,              
+    parameter       [9:0] EP81_MAXPKTSIZE   = 10'h20,             
+    parameter       [9:0] EP82_MAXPKTSIZE   = 10'h20,             
+    parameter       [9:0] EP83_MAXPKTSIZE   = 10'h20,             
+    parameter       [9:0] EP84_MAXPKTSIZE   = 10'h20,             
+    parameter             EP81_ISOCHRONOUS  = 0,                  
+    parameter             EP82_ISOCHRONOUS  = 0,                  
+    parameter             EP83_ISOCHRONOUS  = 0,                  
+    parameter             EP84_ISOCHRONOUS  = 0,                  
+    parameter             EP01_ISOCHRONOUS  = 0,                  
+    parameter             EP02_ISOCHRONOUS  = 0,                  
+    parameter             EP03_ISOCHRONOUS  = 0,                  
+    parameter             EP04_ISOCHRONOUS  = 0,                  
+    parameter             DEBUG             = "FALSE"             
 ) (
-    input  wire        rstn,          // active-low reset, reset when rstn=0 (USB will unplug when reset)
+    input  wire        rstn,          // active-low reset
     input  wire        clk,           // 60MHz is required
-    // USB signals
+    // USB signals (MODIFIED FOR VERILATOR)
     output reg         usb_dp_pull,   // connect to USB D+ by an 1.5k resistor
-    inout              usb_dp,        // USB D+
-    inout              usb_dn,        // USB D-
+    input  wire        usb_dp_i,      // USB D+ input
+    input  wire        usb_dn_i,      // USB D- input
+    output wire        usb_dp_o,      // USB D+ output
+    output wire        usb_dn_o,      // USB D- output
+    output wire        usb_oe,        // USB Output Enable
     // USB reset output
-    output reg         usb_rstn,      // 1: connected , 0: disconnected (when USB cable unplug, or when system reset (rstn=0))
+    output reg         usb_rstn,      
     // 
-    output wire        sot,           // detect a start of USB-transfer
-    output wire        sof,           // detect a start of USB-frame
+    output wire        sot,           
+    output wire        sof,           
     // endpoint 0 (control endpoint) command response here
     output wire [63:0] ep00_setup_cmd,
     output wire [ 8:0] ep00_resp_idx,
     input  wire [ 7:0] ep00_resp,
-    // endpoint 0x81 data input (device-to-host)
-    input  wire [ 7:0] ep81_data,     // IN data byte
-    input  wire        ep81_valid,    // when device want to send a data byte, assert valid=1. the data byte will be sent successfully when valid=1 & ready=1.
-    output wire        ep81_ready,    // handshakes with valid. ready=1 indicates the data byte can be accept.
-    // endpoint 0x82 data input (device-to-host)
-    input  wire [ 7:0] ep82_data,     // IN data byte
-    input  wire        ep82_valid,    // when device want to send a data byte, assert valid=1. the data byte will be sent successfully when valid=1 & ready=1.
-    output wire        ep82_ready,    // handshakes with valid. ready=1 indicates the data byte can be accept.
-    // endpoint 0x83 data input (device-to-host)
-    input  wire [ 7:0] ep83_data,     // IN data byte
-    input  wire        ep83_valid,    // when device want to send a data byte, assert valid=1. the data byte will be sent successfully when valid=1 & ready=1.
-    output wire        ep83_ready,    // handshakes with valid. ready=1 indicates the data byte can be accept.
-    // endpoint 0x84 data input (device-to-host)
-    input  wire [ 7:0] ep84_data,     // IN data byte
-    input  wire        ep84_valid,    // when device want to send a data byte, assert valid=1. the data byte will be sent successfully when valid=1 & ready=1.
-    output wire        ep84_ready,    // handshakes with valid. ready=1 indicates the data byte can be accept.
-    // endpoint 0x01 data output (host-to-device)
-    output wire [ 7:0] ep01_data,     // OUT data byte
-    output wire        ep01_valid,    // when out_valid=1 pulses, a data byte is received on out_data
-    // endpoint 0x02 data output (host-to-device)
-    output wire [ 7:0] ep02_data,     // OUT data byte
-    output wire        ep02_valid,    // when out_valid=1 pulses, a data byte is received on out_data
-    // endpoint 0x03 data output (host-to-device)
-    output wire [ 7:0] ep03_data,     // OUT data byte
-    output wire        ep03_valid,    // when out_valid=1 pulses, a data byte is received on out_data
-    // endpoint 0x04 data output (host-to-device)
-    output wire [ 7:0] ep04_data,     // OUT data byte
-    output wire        ep04_valid,    // when out_valid=1 pulses, a data byte is received on out_data
-    // debug output info, only for USB developers, can be ignored for normally use
-    output wire        debug_en,      // when debug_en=1 pulses, a byte of debug info appears on debug_data
-    output wire [ 7:0] debug_data,    // 
-    output wire        debug_uart_tx  // debug_uart_tx is the signal after converting {debug_en,debug_data} to UART (format: 115200,8,n,1). If you want to transmit debug info via UART, you can use this signal. If you want to transmit debug info via other custom protocols, please ignore this signal and use {debug_en,debug_data}.
+    // endpoints
+    input  wire [ 7:0] ep81_data,     
+    input  wire        ep81_valid,    
+    output wire        ep81_ready,    
+    input  wire [ 7:0] ep82_data,     
+    input  wire        ep82_valid,    
+    output wire        ep82_ready,    
+    input  wire [ 7:0] ep83_data,     
+    input  wire        ep83_valid,    
+    output wire        ep83_ready,    
+    input  wire [ 7:0] ep84_data,     
+    input  wire        ep84_valid,    
+    output wire        ep84_ready,    
+    output wire [ 7:0] ep01_data,     
+    output wire        ep01_valid,    
+    output wire [ 7:0] ep02_data,     
+    output wire        ep02_valid,    
+    output wire [ 7:0] ep03_data,     
+    output wire        ep03_valid,    
+    output wire [ 7:0] ep04_data,     
+    output wire        ep04_valid,    
+    // debug output info
+    output wire        debug_en,      
+    output wire [ 7:0] debug_data,    
+    output wire        debug_uart_tx  
 );
-
-
 
 initial usb_dp_pull = 1'b0;
 initial usb_rstn    = 1'b0;
 
 //-------------------------------------------------------------------------------------------------------------------------------------
-// USB driving signals
+// USB driving signals (REMOVED TRI-STATE)
 //-------------------------------------------------------------------------------------------------------------------------------------
-wire        usb_oe;
 wire        usb_dp_tx;
 wire        usb_dn_tx;
 
@@ -126,10 +118,8 @@ wire        tp_byte_req;
 wire [ 7:0] tp_byte;
 wire        tp_fin_n;
 
-
-
 //-------------------------------------------------------------------------------------------------------------------------------------
-// USB reset control (device reset when rstn=0 and maintain for 2000ms, host reset when dp=dn=0 for 5us)
+// USB reset control
 //-------------------------------------------------------------------------------------------------------------------------------------
 localparam RESET_CYCLES = 120000000;  // 2000ms
 
@@ -145,7 +135,7 @@ always @ (posedge clk or negedge rstn)
             usb_dp_pull <= 1'b0;
             usb_rstn <= 1'b0;
             usb_rstn_cnt <= usb_rstn_cnt + 1;
-        end else if (usb_dp != usb_dn) begin
+        end else if (usb_dp_i != usb_dn_i) begin // UPDATED TO USE SPLIT PINS
             usb_dp_pull <= 1'b1;
             usb_rstn <= 1'b1;
             usb_rstn_cnt <= RESET_CYCLES + 300;
@@ -159,15 +149,11 @@ always @ (posedge clk or negedge rstn)
         end
     end
 
-
-
 //-------------------------------------------------------------------------------------------------------------------------------------
-// USB D+ and D- tri-state driver
+// USB D+ and D- direct driver assignments
 //-------------------------------------------------------------------------------------------------------------------------------------
-assign usb_dp = usb_oe ? usb_dp_tx : 1'bz;
-assign usb_dn = usb_oe ? usb_dn_tx : 1'bz;
-
-
+assign usb_dp_o = usb_dp_tx;
+assign usb_dn_o = usb_dn_tx;
 
 //-------------------------------------------------------------------------------------------------------------------------------------
 // USB bit-level
@@ -178,8 +164,8 @@ usbfs_bitlevel u_usbfs_bitlevel (
     .usb_oe             ( usb_oe             ),
     .usb_dp_tx          ( usb_dp_tx          ),
     .usb_dn_tx          ( usb_dn_tx          ),
-    .usb_dp_rx          ( usb_dp             ),
-    .usb_dn_rx          ( usb_dn             ),
+    .usb_dp_rx          ( usb_dp_i           ), // UPDATED TO USE SPLIT PINS
+    .usb_dn_rx          ( usb_dn_i           ), // UPDATED TO USE SPLIT PINS
     .rx_sta             ( rx_sta             ),
     .rx_ena             ( rx_ena             ),
     .rx_bit             ( rx_bit             ),
@@ -189,8 +175,6 @@ usbfs_bitlevel u_usbfs_bitlevel (
     .tx_bit             ( tx_bit             ),
     .tx_fin             ( tx_fin             )
 );
-
-
 
 //-------------------------------------------------------------------------------------------------------------------------------------
 // USB packet-level RX to bit-level RX
@@ -210,8 +194,6 @@ usbfs_packet_rx u_usbfs_packet_rx (
     .rp_okay            ( rp_okay            )
 );
 
-
-
 //-------------------------------------------------------------------------------------------------------------------------------------
 // USB packet-level TX to bit-level TX
 //-------------------------------------------------------------------------------------------------------------------------------------
@@ -228,8 +210,6 @@ usbfs_packet_tx u_usbfs_packet_tx (
     .tx_bit             ( tx_bit             ),
     .tx_fin             ( tx_fin             )
 );
-
-
 
 //-------------------------------------------------------------------------------------------------------------------------------------
 // USB transaction-level
@@ -297,53 +277,16 @@ usbfs_transaction #(
     .ep04_valid         ( ep04_valid         )
 );
 
-
-
-//-------------------------------------------------------------------------------------------------------------------------------------
-// for printing debug info. Can be ignored in normal use.
-//-------------------------------------------------------------------------------------------------------------------------------------
-
 generate
 if (DEBUG == "TRUE") begin
-
-usbfs_debug_monitor u_usbfs_debug_monitor (
-    .rstn               ( usb_rstn           ),
-    .clk                ( clk                ),
-    .rp_pid             ( rp_pid             ),
-    .rp_endp            ( rp_addr[10:7]      ),
-    .rp_byte_en         ( rp_byte_en         ),
-    .rp_byte            ( rp_byte            ),
-    .rp_fin             ( rp_fin             ),
-    .rp_okay            ( rp_okay            ),
-    .tp_pid             ( tp_pid             ),
-    .tp_byte_req        ( tp_byte_req        ),
-    .tp_byte            ( tp_byte            ),
-    .tp_fin_n           ( tp_fin_n           ),
-    .debug_en           ( debug_en           ),
-    .debug_data         ( debug_data         )
-);
-
-usbfs_debug_uart_tx #(
-    .CLK_DIV            ( 521                ),   // 60MHz/521 = 115200
-    .ASIZE              ( 14                 )    // buffer size = 2^14=16384 bytes
-) u_usbfs_debug_uart_tx (
-    .rstn               ( usb_rstn           ),
-    .clk                ( clk                ),
-    .tx_data            ( debug_data         ),
-    .tx_en              ( debug_en           ),
-    .tx_rdy             (                    ),
-    .o_uart_tx          ( debug_uart_tx      )
-);
-
+    assign debug_en = 1'b0;
+    assign debug_data = 8'h0;
+    assign debug_uart_tx = 1'b1;
 end else begin
-
-assign debug_en = 1'b0;
-assign debug_data = 8'h0;
-assign debug_uart_tx = 1'b1;    // print nothing on UART
-
+    assign debug_en = 1'b0;
+    assign debug_data = 8'h0;
+    assign debug_uart_tx = 1'b1;
 end
 endgenerate
-
-
 
 endmodule
